@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Eggnet</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23FFFFFF'><path d='M12 3C8.5 3 5 9.33 5 14c0 3.87 3.13 7 7 7s7-3.13 7-7c0-4.67-3.5-11-7-11zm0 16c-2.76 0-5-2.24-5-5 0-3.65 2.75-8.91 5-9 2.25.09 5 5.35 5 9 0 2.76-2.24 5-5 5z'/></svg>">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <style>
+        :root {
+            --theme-fg: #FFFFFF;
+            --theme-secondary-fg: #C1C1C1;
+            --theme-border: #444444;
+            --material-border: #444444;
+            --theme-bg: #202124;
+            --theme-bg-alt: #2a2b2e;
+            --theme-secondary-bg: #383838;
+            --theme-dark-bg: #161616;
+            --theme-accent: #424f64;
+            --theme-accent-cyan: #00bcd4;
+            --theme-accent-cyan-dark: #285e69;
+            --theme-accent-grey: #585858;
+            --theme-accent-grey-dark: #2e2e2e;
+            --theme-bg-accent: #293d77;
+            --theme-bg-accent-greyish: #585858;
+            --theme-bg-accent-darker: #1a2b5a;
+            --matter-helper-theme: #4285F4;
+            --taskbar-height: 46px;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--theme-bg);
+            color: var(--theme-fg);
+        }
+
+        .viewport {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: stretch;
+            box-sizing: border-box;
+        }
+
+        .main-panel {
+            flex: 1;
+            width: 100%;
+            min-width: 0;
+            height: 100%;
+            background: var(--theme-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .chat-view {
+            width: 100%;
+            max-width: 800px;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            box-sizing: border-box;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding-right: 4px;
+        }
+
+        .msg {
+            padding: 8px 14px;
+            border-radius: 20px;
+            border-bottom-left-radius: 4px !important;
+            background: var(--theme-secondary-bg);
+            color: var(--theme-fg);
+            word-break: break-word;
+            align-self: flex-start;
+            max-width: 80%;
+        }
+
+        .msg.me {
+            align-self: flex-end;
+            border-bottom-left-radius: 20px !important;
+            border-bottom-right-radius: 4px !important;
+            background: var(--theme-bg-accent);
+        }
+
+        .msg .sender {
+            font-size: 0.75em;
+            color: var(--theme-secondary-fg);
+            margin-bottom: 2px;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .connect-form {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .brand-header {
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        .brand-header .material-symbols-outlined {
+            font-size: 52px;
+        }
+
+        .brand-header h1 {
+            margin: 0;
+            font-size: 40px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .input-merged {
+            gap: 0;
+        }
+
+        .input-merged input {
+            border-radius: 999px 0 0 999px !important;
+        }
+
+        .input-merged button {
+            border-radius: 0 999px 999px 0 !important;
+            padding: 10px 16px;
+        }
+
+        .input-merged button .material-symbols-outlined {
+            font-size: 20px;
+            line-height: 1;
+            display: block;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 18px;
+            border-radius: 999px;
+            border: none;
+            outline: none;
+            background: var(--theme-dark-bg);
+            color: var(--theme-fg);
+            font-size: 15px;
+        }
+
+        input::placeholder {
+            color: var(--theme-secondary-fg);
+        }
+
+        button {
+            padding: 10px 16px;
+            border-radius: 999px;
+            border: none;
+            cursor: pointer;
+            background: var(--theme-dark-bg);
+            color: var(--theme-fg);
+            transition: background-color 0.15s ease;
+        }
+
+        button:hover {
+            background: var(--theme-bg-alt);
+        }
+
+        #username, #room-id {
+            font-size: 18px;
+            font-weight: 500;
+            padding: 14px 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="viewport">
+        <div class="main-panel">
+            <div id="connect-screen" class="connect-form">
+                <div class="brand-header">
+                    <span class="material-symbols-outlined">egg_alt</span>
+                    <h1>Eggchat</h1>
+                </div>
+                <input id="username" placeholder="Username" autocomplete="off">
+                <div class="input-row input-merged" style="margin-top: 0;">
+                    <input id="room-id" placeholder="Room Code" autocomplete="off">
+                    <button id="connect-btn" aria-label="Connect">
+                        <span class="material-symbols-outlined">connect_without_contact</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="chat-screen" class="chat-view" style="display: none;">
+                <div id="messages" class="messages"></div>
+                <div class="input-row input-merged">
+                    <input id="msg-input" maxlength="200" placeholder="Type message..." autocomplete="off">
+                    <button id="send-btn" aria-label="Send">
+                        <span class="material-symbols-outlined">send</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const MAX_MESSAGE_LENGTH = 200;
+
+        class EggchatClient {
+            constructor() {
+                this.ws = null;
+                this.username = 'Anonymous';
+                this.currentRoom = null;
+                this.reconnectTimer = null;
+                this.maxMessageLength = MAX_MESSAGE_LENGTH;
+                this.getElements();
+                this.bindEvents();
+                this.connectWebSocket();
+            }
+
+            getElements() {
+                this.usernameInput = document.getElementById('username');
+                this.roomIdInput = document.getElementById('room-id');
+                this.connectBtn = document.getElementById('connect-btn');
+                this.messagesEl = document.getElementById('messages');
+                this.msgInput = document.getElementById('msg-input');
+                this.msgInput.maxLength = this.maxMessageLength;
+                this.sendBtn = document.getElementById('send-btn');
+                this.connectScreen = document.getElementById('connect-screen');
+                this.chatScreen = document.getElementById('chat-screen');
+            }
+
+            bindEvents() {
+                this.connectBtn.onclick = () => this.connectToRoom();
+                this.sendBtn.onclick = () => this.send();
+                this.msgInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') this.send();
+                });
+                this.usernameInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') this.connectToRoom();
+                });
+                this.roomIdInput.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') this.connectToRoom();
+                });
+            }
+
+            connectWebSocket() {
+                if (this.reconnectTimer) {
+                    clearTimeout(this.reconnectTimer);
+                    this.reconnectTimer = null;
+                }
+
+                this.ws = new WebSocket('wss://eggchat.breakmine.com');
+
+                this.ws.onopen = () => {
+                    console.log('Connected to Eggchat server');
+                };
+
+                this.ws.onmessage = (event) => {
+                    try {
+                        const payload = JSON.parse(event.data);
+                        this.handleServerPayload(payload);
+                    } catch (err) {
+                        console.error('Failed to parse JSON message:', err);
+                    }
+                };
+
+                this.ws.onclose = () => {
+                    this.connectScreen.style.display = 'flex';
+                    this.chatScreen.style.display = 'none';
+                    this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 3000);
+                };
+
+                this.ws.onerror = (err) => {
+                    console.error('WebSocket error:', err);
+                };
+            }
+
+            connectToRoom() {
+                const username = this.usernameInput.value.trim();
+                const targetRoom = this.roomIdInput.value.trim();
+
+                if (!username || !targetRoom || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+
+                this.username = username;
+                this.currentRoom = targetRoom;
+                document.title = `Eggnet - ${this.currentRoom}`;
+
+                this.ws.send(JSON.stringify({
+                    type: 'join',
+                    room: this.currentRoom
+                }));
+
+                this.messagesEl.innerHTML = '';
+                this.connectScreen.style.display = 'none';
+                this.chatScreen.style.display = 'flex';
+                this.msgInput.focus();
+            }
+
+            handleServerPayload(payload) {
+                if (payload.type === 'history') {
+                    this.messagesEl.innerHTML = '';
+                    (payload.messages || []).forEach(msg => {
+                        this.addMessage(msg.username, msg.content);
+                    });
+                } else if (payload.type === 'message') {
+                    const msg = payload.data || payload;
+                    if (!msg.username || !msg.content) return;
+                    this.addMessage(msg.username, msg.content);
+                } else if (payload.type === 'error') {
+                    console.error('Server Error:', payload.message);
+                }
+            }
+
+            send() {
+                const txt = this.msgInput.value.trim().slice(0, this.maxMessageLength);
+                if (!txt || !this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+
+                this.ws.send(JSON.stringify({
+                    type: 'message',
+                    username: this.username,
+                    content: txt
+                }));
+
+                this.msgInput.value = '';
+            }
+
+            addMessage(username, txt) {
+                const isMe = username === this.username;
+                const div = document.createElement('div');
+                div.className = 'msg' + (isMe ? ' me' : '');
+
+                const senderDiv = document.createElement('div');
+                senderDiv.className = 'sender';
+                senderDiv.textContent = username;
+
+                const contentDiv = document.createElement('div');
+                contentDiv.textContent = txt;
+
+                div.appendChild(senderDiv);
+                div.appendChild(contentDiv);
+
+                this.messagesEl.appendChild(div);
+                this.messagesEl.scrollTop = this.messagesEl.scrollHeight;
+            }
+        }
+
+        new EggchatClient();
+    </script>
+</body>
+</html>
